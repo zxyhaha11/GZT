@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智学网 - 题卡合并预览优化</title>
+    <style>
+        :root {
+            /* 智学网品牌色 */
+            --primary-green: #00b09b;
+            --primary-green-dark: #009688;
+            --primary-green-light: #20c9b0;
+
+            /* 功能色 */
+            --success: #52c41a;
+            --warning: #faad14;
+            --error: #ff4d4f;
+            --info: #1890ff;
+
+            /* 中性色 */
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-disabled: #999999;
+            --border: #e8e8e8;
+            --border-light: #f0f0f0;
+            --bg-gray: #f5f7fa;
+            --bg-light: #fafafa;
+
+            /* 尺寸 */
+            --sidebar-width: 200px;
+            --header-height: 56px;
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+
+            /* 间距 */
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 12px;
+            --spacing-lg: 16px;
+            --spacing-xl: 20px;
+            --spacing-2xl: 24px;
+
+            /* 阴影 */
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 2px 8px rgba(0,0,0,0.08);
+            --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            background: var(--bg-gray);
+            min-height: 100vh;
+        }
+
+        /* ==================== 布局 ==================== */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ==================== 侧边栏 ==================== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: #ffffff;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px var(--spacing-lg);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .sidebar-logo svg {
+            width: 36px;
+            height: 36px;
+        }
+
+        .sidebar-logo-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sidebar-logo-text small {
+            display: block;
+            font-size: 10px;
+            color: var(--text-disabled);
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px var(--spacing-lg);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .sidebar-user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar-user-name {
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        .sidebar-menu {
+            flex: 1;
+            padding: 12px 0;
+            overflow-y: auto;
+        }
+
+        .menu-category {
+            padding: 8px var(--spacing-lg) 4px;
+            font-size: 12px;
+            color: var(--text-disabled);
+            font-weight: 500;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 10px var(--spacing-lg);
+            margin: 2px 8px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .menu-item:hover {
+            background: var(--bg-light);
+            color: var(--text-primary);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(0,176,155,0.1) 0%, rgba(0,176,155,0.05) 100%);
+            color: var(--primary-green);
+            font-weight: 500;
+        }
+
+        .menu-item-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .menu-sub {
+            padding-left: 28px;
+        }
+
+        .menu-sub .menu-item {
+            padding: 8px var(--spacing-lg);
+            font-size: 13px;
+            margin: 1px 8px;
+        }
+
+        .menu-sub .menu-item.active {
+            background: none;
+            color: var(--primary-green);
+            font-weight: 500;
+        }
+
+        .sidebar-footer {
+            padding: var(--spacing-lg);
+            border-top: 1px solid var(--border-light);
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px;
+            background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* ==================== 主内容区 ==================== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 var(--spacing-2xl);
+            height: var(--header-height);
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .topbar-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .topbar-select {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            background: #ffffff;
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+        }
+
+        .topbar-select:hover {
+            border-color: var(--primary-green);
+        }
+
+        .content-area {
+            padding: var(--spacing-lg);
+        }
+
+        /* ==================== Tab 栏 ==================== */
+        .tab-section {
+            background: #ffffff;
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab-list {
+            display: flex;
+            padding: 0 var(--spacing-xl);
+        }
+
+        .tab-item {
+            padding: 14px 20px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            position: relative;
+            transition: color 0.2s;
+        }
+
+        .tab-item:hover {
+            color: var(--primary-green);
+        }
+
+        .tab-item.active {
+            color: var(--primary-green);
+            font-weight: 500;
+        }
+
+        .tab-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary-green);
+            border-radius: 2px 2px 0 0;
+        }
+
+        /* ==================== 筛选栏 ==================== */
+        .filter-section {
+            background: #ffffff;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .filter-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .filter-select {
+            min-width: 130px;
+            padding: 7px 28px 7px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            background: #ffffff;
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+        }
+
+        .filter-select:hover {
+            border-color: var(--primary-green);
+        }
+
+        .filter-select:focus {
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 2px rgba(0,176,155,0.1);
+        }
+
+        .filter-checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .filter-checkbox input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            cursor: pointer;
+            accent-color: var(--primary-green);
+        }
+
+        .btn-merge {
+            margin-left: auto;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--primary-green-dark) 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-merge:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-merge:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            opacity: 0.6;
+        }
+
+        .btn-merge-cancel {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .btn-merge-cancel:hover {
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        /* ==================== 工具栏 ==================== */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg-light);
+            border-radius: var(--radius-sm);
+            margin-bottom: 12px;
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toolbar-left input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            cursor: pointer;
+            accent-color: var(--primary-green);
+        }
+
+        .toolbar-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .toolbar-text strong {
+            color: var(--primary-green);
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .page-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .page-info strong {
+            color: var(--primary-green);
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-input {
+            width: 200px;
+            padding: 6px 12px 6px 32px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-input:hover {
+            border-color: var(--primary-green);
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 2px rgba(0,176,155,0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-disabled);
+            font-size: 14px;
+        }
+
+        /* ==================== 作业列表 ==================== */
+        .homework-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .homework-card {
+            background: #ffffff;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+
+        .homework-card:hover {
+            border-color: var(--primary-green);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .homework-card.hidden {
+            display: none;
+        }
+
+        .homework-card-header {
+            display: flex;
+            align-items: flex-start;
+            padding: 16px 20px;
+        }
+
+        .homework-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .homework-checkbox-wrapper {
+            padding-top: 2px;
+        }
+
+        .homework-checkbox {
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            cursor: pointer;
+            accent-color: var(--primary-green);
+        }
+
+        .homework-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .homework-tag-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: rgba(0,176,155,0.1);
+            color: var(--primary-green);
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .homework-tag-badge.orange {
+            background: rgba(250,173,20,0.1);
+            color: var(--warning);
+        }
+
+        .homework-tag-badge.green {
+            background: rgba(82,196,26,0.1);
+            color: var(--success);
+        }
+
+        .homework-status {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+        }
+
+        .status-pending {
+            color: var(--warning);
+            background: rgba(250,173,20,0.08);
+        }
+
+        .status-done {
+            color: var(--success);
+            background: rgba(82,196,26,0.08);
+        }
+
+        .homework-card-body {
+            padding: 0 20px 16px;
+        }
+
+        .homework-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .homework-tag {
+            padding: 3px 8px;
+            background: var(--bg-light);
+            border-radius: 3px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-light);
+        }
+
+        .homework-meta {
+            font-size: 12px;
+            color: var(--text-disabled);
+        }
+
+        /* ==================== 班级列表 ==================== */
+        .class-section {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .class-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-light);
+            border-radius: var(--radius-sm);
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .class-name {
+            width: 70px;
+            color: var(--info);
+            font-weight: 500;
+        }
+
+        .class-stat {
+            color: var(--text-secondary);
+            min-width: 100px;
+        }
+
+        .class-score {
+            color: var(--text-disabled);
+            margin: 0 16px;
+            white-space: nowrap;
+        }
+
+        .class-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-class {
+            padding: 4px 12px;
+            font-size: 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-class-outline {
+            background: #ffffff;
+            border: 1px solid var(--primary-green);
+            color: var(--primary-green);
+        }
+
+        .btn-class-outline:hover {
+            background: var(--primary-green);
+            color: #ffffff;
+        }
+
+        /* ==================== 分页 ==================== */
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 20px 0 12px;
+        }
+
+        .page-btn {
+            min-width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            border-color: var(--primary-green);
+            color: var(--primary-green);
+        }
+
+        .page-btn.active {
+            border-color: var(--primary-green);
+            color: var(--primary-green);
+            font-weight: 500;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* ==================== 遮罩层 ==================== */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 998;
+            display: none;
+            backdrop-filter: blur(2px);
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        /* ==================== 抽屉 ==================== */
+        .drawer-wrapper {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 560px;
+            height: 100vh;
+            z-index: 999;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .drawer-wrapper.active {
+            transform: translateX(0);
+        }
+
+        .drawer {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: #ffffff;
+            box-shadow: -4px 0 24px rgba(0,0,0,0.15);
+        }
+
+        .drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .drawer-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .drawer-close {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: var(--text-disabled);
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+
+        .drawer-close:hover {
+            background: var(--bg-light);
+            color: var(--text-primary);
+        }
+
+        .drawer-tip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 12px 20px;
+            padding: 10px 12px;
+            background: rgba(0,176,155,0.06);
+            border: 1px solid rgba(0,176,155,0.2);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--primary-green-dark);
+        }
+
+        .drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 20px;
+        }
+
+        .drawer-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 20px;
+            color: var(--text-disabled);
+            text-align: center;
+        }
+
+        .drawer-empty-icon {
+            font-size: 56px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .drawer-empty-text {
+            font-size: 14px;
+        }
+
+        .preview-item {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: 10px;
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+
+        .preview-item:hover {
+            border-color: var(--primary-green);
+            background: rgba(0,176,155,0.04);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .preview-item:active {
+            cursor: grabbing;
+        }
+
+        .preview-drag {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-disabled);
+            font-size: 16px;
+            margin-right: 12px;
+        }
+
+        .preview-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .preview-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .preview-meta {
+            font-size: 12px;
+            color: var(--text-disabled);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .preview-tag {
+            padding: 2px 6px;
+            background: var(--bg-light);
+            border-radius: 2px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .drawer-footer {
+            padding: 16px 20px;
+            background: var(--bg-light);
+            border-top: 1px solid var(--border);
+        }
+
+        .drawer-footer-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .drawer-tip-text {
+            font-size: 12px;
+            color: var(--text-disabled);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .drawer-count {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .drawer-count strong {
+            color: var(--primary-green);
+            font-size: 15px;
+        }
+
+        .drawer-footer-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-drawer {
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-drawer-default {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .btn-drawer-default:hover {
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .btn-drawer-primary {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--primary-green-dark) 100%);
+            border: none;
+            color: #ffffff;
+        }
+
+        .btn-drawer-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* ==================== Toast 提示 ==================== */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            padding: 10px 20px;
+            background: rgba(40,40,40,0.9);
+            color: #ffffff;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .toast.info {
+            background: var(--info);
+        }
+
+        .toast.warning {
+            background: var(--warning);
+        }
+
+        /* ==================== 帮助面板 ==================== */
+        .help-panel {
+            position: fixed;
+            bottom: 20px;
+            left: calc(var(--sidebar-width) + 20px);
+            max-width: 420px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            z-index: 500;
+            overflow: hidden;
+        }
+
+        .help-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--primary-green-dark) 100%);
+            color: #ffffff;
+        }
+
+        .help-panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .help-panel-close {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            color: #ffffff;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .help-panel-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .help-panel-body {
+            padding: 16px;
+        }
+
+        .help-panel-list {
+            list-style: none;
+        }
+
+        .help-panel-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .help-panel-item:last-child {
+            border-bottom: none;
+        }
+
+        .help-panel-item .icon {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,176,155,0.1);
+            border-radius: 50%;
+            font-size: 12px;
+        }
+
+        .help-panel-item .content {
+            flex: 1;
+        }
+
+        .help-panel-item .highlight {
+            color: var(--primary-green);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <svg viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="22" fill="url(#logoGradient)"/>
+                    <defs>
+                        <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#00b09b"/>
+                            <stop offset="100%" style="stop-color:#009688"/>
+                        </linearGradient>
+                    </defs>
+                    <text x="24" y="28" text-anchor="middle" fill="white" font-size="18" font-weight="bold">学</text>
+                </svg>
+                <div class="sidebar-logo-text">
+                    智学网
+                    <small>让学习更美好</small>
+                </div>
+            </div>
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">王</div>
+                <span class="sidebar-user-name">王梦珂校长</span>
+            </div>
+            <nav class="sidebar-menu">
+                <div class="menu-item">
+                    <span class="menu-item-icon">🏠</span>
+                    首页
+                </div>
+                <div class="menu-category">作业</div>
+                <div class="menu-item active">
+                    <span class="menu-item-icon">📝</span>
+                    作业
+                </div>
+                <div class="menu-sub">
+                    <div class="menu-item">作业设计</div>
+                    <div class="menu-item">精准练习</div>
+                    <div class="menu-item active">作业列表</div>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-item-icon">✏️</span>
+                    考试
+                </div>
+                <div class="menu-item">
+                    <span class="menu-item-icon">📚</span>
+                    题库
+                </div>
+                <div class="menu-item">
+                    <span class="menu-item-icon">🎯</span>
+                    精准教学
+                </div>
+                <div class="menu-item">
+                    <span class="menu-item-icon">📊</span>
+                    教学监管
+                </div>
+                <div class="menu-item">
+                    <span class="menu-item-icon">💬</span>
+                    消息中心
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="back-btn">
+                    <span>✨</span>
+                    返回旧版
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <div class="topbar">
+                <div class="topbar-title">作业列表</div>
+                <select class="topbar-select">
+                    <option>高中 / 化学</option>
+                    <option>高中 / 数学</option>
+                    <option>高中 / 物理</option>
+                </select>
+            </div>
+
+            <div class="content-area">
+                <!-- Tab 栏 -->
+                <div class="tab-section">
+                    <div class="tab-list">
+                        <div class="tab-item active">全部作业</div>
+                        <div class="tab-item">已生成报告</div>
+                        <div class="tab-item">草稿箱</div>
+                        <div class="tab-item">回收站</div>
+                    </div>
+                </div>
+
+                <!-- 筛选栏 -->
+                <div class="filter-section">
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <span class="filter-label">学年</span>
+                            <select class="filter-select" id="yearFilter">
+                                <option value="">全部学年</option>
+                                <option value="2025-2026">2025-2026 学年</option>
+                                <option value="2024-2025">2024-2025 学年</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label">学期</span>
+                            <select class="filter-select" id="termFilter">
+                                <option value="">全部学期</option>
+                                <option value="1">第一学期</option>
+                                <option value="2">第二学期</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label">年级</span>
+                            <select class="filter-select" id="gradeFilter">
+                                <option value="">全部年级</option>
+                                <option value="g1">高一年级</option>
+                                <option value="g2">高二年级</option>
+                                <option value="g3">高三年级</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label">类型</span>
+                            <select class="filter-select" id="typeFilter">
+                                <option value="">全部作业类型</option>
+                                <option value="smart">数智作业</option>
+                                <option value="scan">批阅机</option>
+                            </select>
+                        </div>
+                        <button class="btn-merge" id="mergeDownloadBtn" disabled>
+                            <span>📄</span>
+                            <span>题卡合并预览</span>
+                        </button>
+                    </div>
+                    <div class="filter-checkbox-group">
+                        <label class="filter-checkbox">
+                            <input type="checkbox" id="filterUnreported">
+                            <span>仅查看未生成报告</span>
+                        </label>
+                        <label class="filter-checkbox">
+                            <input type="checkbox" id="filterMy">
+                            <span>我布置的</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 工具栏 -->
+                <div class="toolbar" style="margin-top: 12px;">
+                    <div class="toolbar-left">
+                        <input type="checkbox" id="selectAll">
+                        <span class="toolbar-text">
+                            已选 <strong id="selectedCount">0</strong> 个作业
+                        </span>
+                    </div>
+                    <div class="toolbar-right">
+                        <span class="page-info">共 <strong id="totalCount">7</strong> 卷</span>
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" class="search-input" placeholder="请输入作业名称" id="searchInput">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 作业列表 -->
+                <div class="homework-list" id="homeworkList">
+                    <!-- 作业 1 -->
+                    <div class="homework-card" data-id="1" data-year="2025-2026" data-term="2" data-grade="g1" data-type="smart" data-reported="false" data-teacher="wang" data-assign-time="2026-03-16 13:08:48">
+                        <div class="homework-card-header">
+                            <div class="homework-left">
+                                <div class="homework-checkbox-wrapper">
+                                    <input type="checkbox" class="homework-checkbox">
+                                </div>
+                                <div>
+                                    <div class="homework-title">课时 3 核外电子排布原理</div>
+                                    <div class="homework-tags" style="margin-top: 8px;">
+                                        <span class="homework-tag">数智作业</span>
+                                        <span class="homework-tag">高一年级</span>
+                                        <span class="homework-tag">A4</span>
+                                        <span class="homework-tag">题卡合一</span>
+                                    </div>
+                                    <div class="homework-meta" style="margin-top: 6px;">
+                                        王梦珂校...设计 | 2026-03-16 13:08:48 布置
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="homework-status status-pending">未扫描</span>
+                        </div>
+                    </div>
+
+                    <!-- 作业 2 -->
+                    <div class="homework-card" data-id="2" data-year="2025-2026" data-term="2" data-grade="g1" data-type="smart" data-reported="true" data-teacher="wang" data-assign-time="2026-03-07 01:07:27">
+                        <div class="homework-card-header">
+                            <div class="homework-left">
+                                <div class="homework-checkbox-wrapper">
+                                    <input type="checkbox" class="homework-checkbox">
+                                </div>
+                                <div>
+                                    <div class="homework-title">第一课时硫及二氧化硫</div>
+                                    <div class="homework-tags" style="margin-top: 8px;">
+                                        <span class="homework-tag">数智作业</span>
+                                        <span class="homework-tag">高一年级</span>
+                                        <span class="homework-tag">A3</span>
+                                        <span class="homework-tag">题卡合一</span>
+                                    </div>
+                                    <div class="homework-meta" style="margin-top: 6px;">
+                                        现网压测...设计 | 2026-03-07 01:07:27 布置
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="homework-status status-done">已扫描</span>
+                        </div>
+                        <div class="class-section">
+                            <div class="class-item">
+                                <span class="class-name">11 班</span>
+                                <span class="class-stat">71/99 人提交</span>
+                                <span class="class-score">得分率：70.4%</span>
+                                <div class="class-actions">
+                                    <button class="btn-class btn-class-outline">看报告</button>
+                                    <button class="btn-class btn-class-outline">去讲评</button>
+                                </div>
+                            </div>
+                            <div class="class-item">
+                                <span class="class-name">12 班</span>
+                                <span class="class-stat">0/99 人提交</span>
+                                <span class="class-score">得分率：--%</span>
+                                <div class="class-actions">
+                                    <button class="btn-class btn-class-outline">看报告</button>
+                                    <button class="btn-class btn-class-outline">去讲评</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 作业 3 -->
+                    <div class="homework-card" data-id="3" data-year="2025-2026" data-term="2" data-grade="g1" data-type="smart" data-reported="true" data-teacher="li" data-assign-time="2026-03-07 01:04:14">
+                        <div class="homework-card-header">
+                            <div class="homework-left">
+                                <div class="homework-checkbox-wrapper">
+                                    <input type="checkbox" class="homework-checkbox">
+                                </div>
+                                <div>
+                                    <div class="homework-title">第一课时硫及二氧化硫（变式）</div>
+                                    <div class="homework-tags" style="margin-top: 8px;">
+                                        <span class="homework-tag">数智作业</span>
+                                        <span class="homework-tag">高一年级</span>
+                                        <span class="homework-tag">A3</span>
+                                        <span class="homework-tag">题卡合一</span>
+                                    </div>
+                                    <div class="homework-meta" style="margin-top: 6px;">
+                                        现网压测...设计 | 2026-03-07 01:04:14 布置
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="homework-status status-done">已扫描</span>
+                        </div>
+                    </div>
+
+                    <!-- 作业 4 -->
+                    <div class="homework-card" data-id="4" data-year="2025-2026" data-term="1" data-grade="g2" data-type="smart" data-reported="true" data-teacher="li" data-assign-time="2025-12-04 20:33:54">
+                        <div class="homework-card-header">
+                            <div class="homework-left">
+                                <div class="homework-checkbox-wrapper">
+                                    <input type="checkbox" class="homework-checkbox">
+                                </div>
+                                <div>
+                                    <div class="homework-title">【复制】20251204 作业 4</div>
+                                    <div class="homework-tags" style="margin-top: 8px;">
+                                        <span class="homework-tag">数智作业</span>
+                                        <span class="homework-tag">高二年级</span>
+                                        <span class="homework-tag">A4</span>
+                                        <span class="homework-tag">题卡合一</span>
+                                    </div>
+                                    <div class="homework-meta" style="margin-top: 6px;">
+                                        李菲菲校...设计 | 2025-12-04 20:33:54 布置
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="homework-status status-done">已扫描</span>
+                        </div>
+                    </div>
+
+                    <!-- 作业 5 -->
+                    <div class="homework-card" data-id="5" data-year="2025-2026" data-term="1" data-grade="g2" data-type="smart" data-reported="true" data-teacher="li" data-assign-time="2025-12-04 20:07:22">
+                        <div class="homework-card-header">
+                            <div class="homework-left">
+                                <div class="homework-checkbox-wrapper">
+                                    <input type="checkbox" class="homework-checkbox">
+                                </div>
+                                <div>
+                                    <div class="homework-title">20251204 作业 4</div>
+                                    <div class="homework-tags" style="margin-top: 8px;">
+                                        <span class="homework-tag">数智作业</span>
+                                        <span class="homework-tag">高二年级</span>
+                                        <span class="homework-tag">A4</span>
+                                        <span class="homework-tag">题卡合一</span>
+                                    </div>
+                                    <div class="homework-meta" style="margin-top: 6px;">
+                                        李菲菲校...设计 | 2025-12-04 20:07:22 布置
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="homework-status status-done">已扫描</span>
+                        </div>
+                    </div>
+
+                    <!-- 作业 6 -->
+                    <div class="homework-card" data-id="6" data-year="2025-2026" data-term="1" data-grade="g3" data-type="scan" data-reported="false" data-teacher="wang" data-assign-time="2025-10-15 09:00:00">
+                        <div class="homework-card-header">
+                            <div class="homework-left">
+                                <div class="homework-checkbox-wrapper">
+                                    <input type="checkbox" class="homework-checkbox">
+                                </div>
+                                <div>
+                                    <div class="homework-title">高三化学一轮复习 01</div>
+                                    <div class="homework-tags" style="margin-top: 8px;">
+                                        <span class="homework-tag">批阅机</span>
+                                        <span class="homework-tag">高三年级</span>
+                                        <span class="homework-tag">A4</span>
+                                        <span class="homework-tag">题卡合一</span>
+                                    </div>
+                                    <div class="homework-meta" style="margin-top: 6px;">
+                                        王梦珂校...设计 | 2025-10-15 09:00:00 布置
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="homework-status status-pending">未扫描</span>
+                        </div>
+                    </div>
+
+                    <!-- 作业 7 -->
+                    <div class="homework-card" data-id="7" data-year="2025-2026" data-term="1" data-grade="g3" data-type="scan" data-reported="true" data-teacher="li" data-assign-time="2025-10-18 09:00:00">
+                        <div class="homework-card-header">
+                            <div class="homework-left">
+                                <div class="homework-checkbox-wrapper">
+                                    <input type="checkbox" class="homework-checkbox">
+                                </div>
+                                <div>
+                                    <div class="homework-title">高三化学一轮复习 02</div>
+                                    <div class="homework-tags" style="margin-top: 8px;">
+                                        <span class="homework-tag">批阅机</span>
+                                        <span class="homework-tag">高三年级</span>
+                                        <span class="homework-tag">A4</span>
+                                        <span class="homework-tag">题卡合一</span>
+                                    </div>
+                                    <div class="homework-meta" style="margin-top: 6px;">
+                                        李菲菲校...设计 | 2025-10-18 09:00:00 布置
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="homework-status status-done">已扫描</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 分页 -->
+                <div class="pagination">
+                    <button class="page-btn" disabled>上一页</button>
+                    <button class="page-btn active">1</button>
+                    <button class="page-btn" disabled>下一页</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- 抽屉 -->
+    <div class="drawer-wrapper" id="drawerWrapper">
+        <div class="drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">合并预览</div>
+                <button class="drawer-close" id="drawerClose">✕</button>
+            </div>
+            <div class="drawer-tip">
+                <span>💡</span>
+                <span>拖拽作业条目可调整合并后的顺序</span>
+            </div>
+            <div class="drawer-body" id="drawerBody">
+                <div class="drawer-empty">
+                    <div class="drawer-empty-icon">📋</div>
+                    <div class="drawer-empty-text">请先在列表中选择作业</div>
+                </div>
+            </div>
+            <div class="drawer-footer">
+                <div class="drawer-footer-top">
+                    <div class="drawer-tip-text">
+                        <span>⚠️</span>
+                        <span>下载过程中请勿关闭或刷新页面</span>
+                    </div>
+                    <div class="drawer-count">已选择 <strong id="drawerCount">0</strong> 个作业</div>
+                </div>
+                <div class="drawer-footer-actions">
+                    <button class="btn-drawer btn-drawer-default" id="drawerCancel">取消</button>
+                    <button class="btn-drawer btn-drawer-primary" id="drawerDownload">合并并下载</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- 帮助面板 -->
+    <div class="help-panel" id="helpPanel">
+        <div class="help-panel-header">
+            <div class="help-panel-title">
+                <span>🎯</span>
+                交互说明
+            </div>
+            <button class="help-panel-close" id="closeHelp">✕</button>
+        </div>
+        <div class="help-panel-body">
+            <ul class="help-panel-list">
+                <li class="help-panel-item">
+                    <span class="icon">1</span>
+                    <span class="content"><span class="highlight">筛选条件</span>（学年/学期/年级/类型）切换时，<span class="highlight">已选状态保留</span></span>
+                </li>
+                <li class="help-panel-item">
+                    <span class="icon">2</span>
+                    <span class="content">勾选<span class="highlight">"仅查看未生成报告/我布置的"</span>时，<span class="highlight">已选状态保留</span></span>
+                </li>
+                <li class="help-panel-item">
+                    <span class="icon">3</span>
+                    <span class="content">进入<span class="highlight">合并预览</span>后，作业按<span class="highlight">布置时间降序</span>排列</span>
+                </li>
+                <li class="help-panel-item">
+                    <span class="icon">4</span>
+                    <span class="content">点击<span class="highlight">取消</span>或关闭抽屉，<span class="highlight">清空选择记录</span></span>
+                </li>
+                <li class="help-panel-item">
+                    <span class="icon">5</span>
+                    <span class="content">筛选条件为<span class="highlight">交集</span>关系，同时满足才显示</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 状态管理 ====================
+        let selectedIds = new Set();
+
+        // ==================== DOM 元素 ====================
+        const homeworkList = document.getElementById('homeworkList');
+        const selectedCountEl = document.getElementById('selectedCount');
+        const totalCountEl = document.getElementById('totalCount');
+        const mergeDownloadBtn = document.getElementById('mergeDownloadBtn');
+        const selectAllCb = document.getElementById('selectAll');
+        const overlay = document.getElementById('overlay');
+        const drawerWrapper = document.getElementById('drawerWrapper');
+        const drawerBody = document.getElementById('drawerBody');
+        const drawerCount = document.getElementById('drawerCount');
+        const toast = document.getElementById('toast');
+        const helpPanel = document.getElementById('helpPanel');
+
+        // ==================== 工具函数 ====================
+        function showToast(message, type = 'info') {
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function updateCount() {
+            selectedCountEl.textContent = selectedIds.size;
+            drawerCount.textContent = selectedIds.size;
+            mergeDownloadBtn.disabled = selectedIds.size === 0;
+            const btnText = mergeDownloadBtn.querySelector('span:last-child');
+            if (selectedIds.size === 0) {
+                btnText.textContent = '题卡合并预览';
+            } else {
+                btnText.textContent = `题卡合并预览 (${selectedIds.size})`;
+            }
+        }
+
+        // ==================== 筛选逻辑 ====================
+        function applyFilters() {
+            const year = document.getElementById('yearFilter').value;
+            const term = document.getElementById('termFilter').value;
+            const grade = document.getElementById('gradeFilter').value;
+            const type = document.getElementById('typeFilter').value;
+            const unreported = document.getElementById('filterUnreported').checked;
+            const my = document.getElementById('filterMy').checked;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+
+            let visibleCount = 0;
+            const cards = document.querySelectorAll('.homework-card');
+
+            cards.forEach(card => {
+                const id = parseInt(card.dataset.id);
+                let show = true;
+
+                // 交集筛选
+                if (year && card.dataset.year !== year) show = false;
+                if (term && card.dataset.term !== term) show = false;
+                if (grade && card.dataset.grade !== grade) show = false;
+                if (type && card.dataset.type !== type) show = false;
+                if (unreported && card.dataset.reported !== 'false') show = false;
+                if (my && card.dataset.teacher !== 'wang') show = false;
+                if (search && !card.querySelector('.homework-title').textContent.toLowerCase().includes(search)) show = false;
+
+                if (show) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                    // 恢复选中状态
+                    if (selectedIds.has(id)) {
+                        card.querySelector('.homework-checkbox').checked = true;
+                    }
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            totalCountEl.textContent = visibleCount;
+            return visibleCount;
+        }
+
+        // ==================== 事件绑定 ====================
+
+        // 复选框单选
+        homeworkList.addEventListener('change', (e) => {
+            if (e.target.classList.contains('homework-checkbox')) {
+                const card = e.target.closest('.homework-card');
+                const id = parseInt(card.dataset.id);
+                if (e.target.checked) {
+                    selectedIds.add(id);
+                } else {
+                    selectedIds.delete(id);
+                }
+                updateCount();
+            }
+        });
+
+        // 全选
+        selectAllCb.addEventListener('change', function() {
+            const cards = document.querySelectorAll('.homework-card:not(.hidden)');
+            cards.forEach(card => {
+                const id = parseInt(card.dataset.id);
+                card.querySelector('.homework-checkbox').checked = this.checked;
+                if (this.checked) {
+                    selectedIds.add(id);
+                } else {
+                    selectedIds.delete(id);
+                }
+            });
+            updateCount();
+        });
+
+        // 筛选条件变化 - 保留已选状态
+        ['yearFilter', 'termFilter', 'gradeFilter', 'typeFilter'].forEach(id => {
+            document.getElementById(id).addEventListener('change', () => {
+                applyFilters();
+                if (selectedIds.size > 0) {
+                    showToast(`已保留 ${selectedIds.size} 个已选作业`, 'success');
+                }
+            });
+        });
+
+        // 复选筛选 - 保留已选状态
+        document.getElementById('filterUnreported').addEventListener('change', applyFilters);
+        document.getElementById('filterMy').addEventListener('change', applyFilters);
+
+        // 搜索
+        document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+        // 打开抽屉
+        mergeDownloadBtn.addEventListener('click', () => {
+            if (selectedIds.size === 0) {
+                showToast('请先选择作业', 'warning');
+                return;
+            }
+            overlay.classList.add('active');
+            drawerWrapper.classList.add('active');
+            renderDrawer();
+        });
+
+        // 关闭抽屉 - 清空选择
+        function closeDrawer() {
+            overlay.classList.remove('active');
+            drawerWrapper.classList.remove('active');
+            // 清空选择记录
+            selectedIds.clear();
+            document.querySelectorAll('.homework-checkbox').forEach(cb => cb.checked = false);
+            updateCount();
+            showToast('已清空选择', 'info');
+        }
+
+        document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+        document.getElementById('drawerCancel').addEventListener('click', closeDrawer);
+        overlay.addEventListener('click', closeDrawer);
+
+        // 渲染抽屉
+        function renderDrawer() {
+            const cards = document.querySelectorAll('.homework-card');
+            const selected = [];
+            cards.forEach(card => {
+                const id = parseInt(card.dataset.id);
+                if (selectedIds.has(id)) {
+                    const tags = Array.from(card.querySelectorAll('.homework-tag')).map(t => t.textContent);
+                    selected.push({
+                        id: id,
+                        title: card.querySelector('.homework-title').textContent,
+                        assignTime: card.dataset.assignTime,
+                        tags: tags
+                    });
+                }
+            });
+
+            // 按布置时间降序排列
+            selected.sort((a, b) => new Date(b.assignTime) - new Date(a.assignTime));
+
+            if (selected.length === 0) {
+                drawerBody.innerHTML = '<div class="drawer-empty"><div class="drawer-empty-icon">📋</div><div class="drawer-empty-text">请先在列表中选择作业</div></div>';
+                return;
+            }
+
+            drawerBody.innerHTML = selected.map((item, index) => `
+                <div class="preview-item" draggable="true" data-index="${index}">
+                    <span class="preview-drag">⋮⋮</span>
+                    <div class="preview-info">
+                        <div class="preview-title">${item.title}</div>
+                        <div class="preview-meta">
+                            ${item.tags.slice(0, 4).map(t => `<span class="preview-tag">${t}</span>`).join('')}
+                            <span style="margin-left: 8px;">${item.assignTime} 布置</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            setupDragDrop();
+        }
+
+        // 拖拽排序
+        let dragSrcIndex = null;
+        function setupDragDrop() {
+            const items = drawerBody.querySelectorAll('.preview-item');
+            items.forEach(item => {
+                item.addEventListener('dragstart', function(e) {
+                    dragSrcIndex = parseInt(this.dataset.index);
+                    this.style.opacity = '0.4';
+                });
+                item.addEventListener('dragend', function(e) {
+                    this.style.opacity = '1';
+                });
+                item.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                });
+                item.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    const dragDstIndex = parseInt(this.dataset.index);
+                    if (dragSrcIndex !== dragDstIndex && dragSrcIndex !== null) {
+                        const itemsArray = Array.from(items);
+                        const srcItem = itemsArray[dragSrcIndex];
+                        const dstItem = itemsArray[dragDstIndex];
+                        const temp = srcItem.cloneNode(true);
+                        srcItem.parentNode.replaceChild(dstItem.cloneNode(true), srcItem);
+                        dstItem.parentNode.replaceChild(temp, dstItem);
+                        setupDragDrop();
+                        showToast('顺序已调整', 'success');
+                    }
+                });
+            });
+        }
+
+        // 下载
+        document.getElementById('drawerDownload').addEventListener('click', () => {
+            showToast('正在生成 ZIP 包...', 'success');
+            setTimeout(() => {
+                closeDrawer();
+                showToast('下载已开始', 'success');
+            }, 1500);
+        });
+
+        // 关闭帮助面板
+        document.getElementById('closeHelp').addEventListener('click', () => {
+            helpPanel.style.display = 'none';
+        });
+
+        // 初始化
+        updateCount();
+    </script>
+</body>
+</html>
